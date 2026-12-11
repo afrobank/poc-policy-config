@@ -1,0 +1,147 @@
+# Example pull requests evaluated against the generated policy.yml with
+# policy-bot's own parser and evaluator (see validate_test.go). Adapted for
+# the afrobank PoC org.
+#
+# Fields:
+#   repo:        repository name in afrobank
+#   squad:       value of the repository's `squad` custom property (omit = unset)
+#   author:      pull request author
+#   files:       changed files
+#   approvals:   users who left an approving GitHub review
+#   members:     team memberships used by this scenario: user -> [team slugs]
+#   expect:      approved | pending | error
+
+- name: poc-team-a agent approves a poc-team-a repo
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [main.tf]
+  approvals: ["poc-fake-reviewer[bot]"]
+  expect: approved
+
+- name: poc-team-a member approves a poc-team-a repo
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [main.tf]
+  approvals: [ai-swe-scapelabs]
+  members: {ai-swe-scapelabs: [poc-team-a]}
+  expect: approved
+
+- name: author cannot approve their own pull request
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [main.tf]
+  approvals: [jamesdube]
+  members: {jamesdube: [poc-team-a]}
+  expect: pending
+
+- name: no approval yet
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [main.tf]
+  expect: pending
+
+- name: agent cannot approve a change to meta-dev.yml (ownership)
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [meta-dev.yml]
+  approvals: ["poc-fake-reviewer[bot]"]
+  expect: pending
+
+- name: agent cannot approve a change to .github/CODEOWNERS
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [main.tf, .github/CODEOWNERS]
+  approvals: ["poc-fake-reviewer[bot]"]
+  expect: pending
+
+- name: owning-team human can approve a protected file change
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [meta-dev.yml]
+  approvals: [ai-swe-scapelabs]
+  members: {ai-swe-scapelabs: [poc-team-a]}
+  expect: approved
+
+- name: another team's member cannot approve
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [main.tf]
+  approvals: [user-c]
+  members: {user-c: [poc-team-b]}
+  expect: pending
+
+- name: poc-team-a agent does not count on a poc-team-b repo
+  repo: poc-team-b-svc
+  squad: poc-team-b
+  author: user-c
+  files: [config.yml]
+  approvals: ["poc-fake-reviewer[bot]"]
+  expect: pending
+
+- name: poc-team-b member approves (team without a policy file)
+  repo: poc-team-b-svc
+  squad: poc-team-b
+  author: user-c
+  files: [config.yml]
+  approvals: [user-d]
+  members: {user-d: [poc-team-b]}
+  expect: approved
+
+- name: machine team member cannot approve
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [main.tf]
+  approvals: [machine-e]
+  members: {machine-e: [poc-bots]}
+  expect: pending
+
+- name: unowned repo needs the unowned reviewers team
+  repo: poc-orphan-svc
+  author: jamesdube
+  files: [values.yaml]
+  approvals: [user-d]
+  members: {user-d: [poc-engineering-reviewers]}
+  expect: approved
+
+- name: agent cannot approve an unowned repo
+  repo: poc-orphan-svc
+  author: jamesdube
+  files: [values.yaml]
+  approvals: ["poc-fake-reviewer[bot]"]
+  expect: pending
+
+- name: unknown squad value falls back to unowned reviewers
+  repo: some-repo
+  squad: not-a-real-team
+  author: jamesdube
+  files: [main.go]
+  approvals: [user-d]
+  members: {user-d: [poc-engineering-reviewers]}
+  expect: approved
+
+- name: a machine team as owner falls back to unowned reviewers
+  repo: some-bot-repo
+  squad: poc-bots
+  author: jamesdube
+  files: [main.go]
+  approvals: [machine-e]
+  members: {machine-e: [poc-bots]}
+  expect: pending
+
+- name: unowned reviewers cannot approve an owned repo
+  repo: poc-team-a-svc
+  squad: poc-team-a
+  author: jamesdube
+  files: [main.tf]
+  approvals: [user-d]
+  members: {user-d: [poc-engineering-reviewers]}
+  expect: pending

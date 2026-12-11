@@ -1,0 +1,18 @@
+# Org-wide policy-bot defaults. Owned by ITOps (see .github/CODEOWNERS).
+# Native policy-bot syntax: https://github.com/palantir/policy-bot#policyyml-specification
+# Copied into policy.yml as-is. Team files cannot override anything here.
+
+approval_defaults:
+  options:
+    # The org ruleset dismisses stale approvals on every push. policy-bot's own
+    # invalidation misfires when it misses a push event (CI-418), so it is off.
+    invalidate_on_push: false
+    # INC-442: a pull request needs approval from someone other than its author.
+    allow_author: false
+    allow_contributor: false
+    methods:
+      # Only real GitHub approvals count: no "+1" comments or body patterns.
+      github_review: true
+      comments: []
+      comment_patterns: []
+      body_patterns: []

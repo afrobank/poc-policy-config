@@ -1,0 +1,42 @@
+# Settings for tools/policy/render_policy.py. Owned by ITOps.
+# These configure the merge step; they are not policy-bot syntax.
+
+org: afrobank
+
+# Repository custom property that names the owning team (a team slug).
+# Set by the ACL sync from meta-dev.yml; repository admins must not be able to
+# edit it (property setting: only organization actors can set values).
+owner_property: squad
+
+# Team slugs that can own repositories. Every team here gets a human review
+# rule for its own repositories.
+teams_file: mappings/teams.json
+
+# Pull requests touching these files always need a human from the owning team.
+# Stops an agent approving a change that moves a repository to another team.
+protected_globs:
+  - meta-dev.yml
+  - meta-prod.yml
+  - .policy.yml
+  - CODEOWNERS
+  - .github/CODEOWNERS
+  - docs/CODEOWNERS
+
+# Who approves repositories with no owner, or an owner not in teams_file.
+unowned_reviewers_team: poc-engineering-reviewers
+
+# Review agents (GitHub App bot logins) that team files may use.
+agent_allowlist:
+  - poc-fake-reviewer[bot]
+
+# Accounts and teams that must never count as a human approval.
+# repos/_default.yml grants these push on every repository.
+#   machine_users: machine accounts that may not be in the teams below.
+#   machine_teams: teams whose members are all machine accounts. They get no
+#     human review rule, and tools/policy/check_machine_accounts.py fails if
+#     any of their members is in a team that does.
+# (ai-ops-agent, porting-agents and frontend-squad-dependabot have human
+# members only, so they are normal teams.)
+machine_users: []
+machine_teams:
+  - poc-bots

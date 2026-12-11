@@ -1,0 +1,22 @@
+# Review policy for repositories owned by poc-team-a.
+# Owned by @afrobank/poc-team-a (see .github/CODEOWNERS).
+#
+# Plain policy-bot syntax. List only the extra ways a pull request can be
+# approved. You do not need to:
+#   - list repositories: rules only apply where the `squad` property is
+#     infra-core-squad (added by the render step);
+#   - add a human rule: an infra-core-squad member can always approve.
+#
+# Same behaviour as today's infra-core-policy-bot policy: the reviewer App
+# OR a squad member approves.
+
+policy:
+  approval:
+    - or:
+      - reviewer agent
+
+approval_rules:
+  - name: reviewer agent
+    requires:
+      count: 1
+      users: ["poc-fake-reviewer[bot]"]
